@@ -9,6 +9,8 @@
 
 Aether-Poly è un gioco da tavolo browser-based a tema steampunk sviluppato in HTML, CSS, JavaScript e SVG nativi, con sintesi audio procedurale tramite Web Audio API e layout calibrato su singola schermata (`100vh`) senza barre di scorrimento.
 
+[Puoi giocarci qui](https://tagtthespellcaster.github.io/Aether-Poly/)
+
 ## Caratteristiche principali
 
 - **Partita a 4 giocatori:** 1 giocatore umano (**Lord Inventore**) e 3 automi controllati dall'intelligenza artificiale con comportamenti distinti (**Automa Babbage**, **Baronessa Tesla** e **Magnate Brunel**).
