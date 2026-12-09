@@ -1,6 +1,6 @@
-# Aether-Poly (v1.0)
+# Aether-Poly (v1.0.2)
 
-![Version](https://img.shields.io/badge/version-1.0-c5a059?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.0.2-c5a059?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-GPL--3.0-8b5a2b?style=for-the-badge)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
