@@ -9,6 +9,8 @@
 
 Aether-Poly è un gioco da tavolo browser-based a tema steampunk sviluppato in HTML, CSS, JavaScript e SVG nativi, con sintesi audio procedurale tramite Web Audio API e layout calibrato su singola schermata (`100vh`) senza barre di scorrimento.
 
+Questo è un esperimento di *meta-vibe coding*: ho chiesto a un'AI di scrivermi i prompt che ho poi dato in pasto a un'altra AI. I miei interventi diretti sul codice prodotto dal vibe coder sono stati pochissimi.
+
 [Puoi giocarci qui](https://tagtthespellcaster.github.io/Aether-Poly/)
 
 ## Caratteristiche principali
