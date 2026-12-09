@@ -5,7 +5,6 @@
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![Web Audio API](https://img.shields.io/badge/Web_Audio_API-Procedural_Sound-4a3b2c?style=for-the-badge)
 ![Zero Dependencies](https://img.shields.io/badge/dependencies-none-2e6f40?style=for-the-badge)
 
 Aether-Poly è un gioco da tavolo browser-based a tema steampunk sviluppato in HTML, CSS, JavaScript e SVG nativi, con sintesi audio procedurale tramite Web Audio API e layout calibrato su singola schermata (`100vh`) senza barre di scorrimento.
