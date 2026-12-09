@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- Aether-Poly v1.0 — Rilascio Ufficiale (Versionamento Semantico: Major.Minor.Patch) -->
-  <title>Aether-Poly v1.0 — Gioco da Tavolo Steampunk</title>
+  <!-- Aether-Poly v1.0.2 — Officina degli Enigmi -->
+  <title>Aether-Poly v1.0.2 — Gioco da Tavolo Steampunk</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -404,8 +404,8 @@
 
     /* Tabellone 11x11 dimensionato su 100vh */
     .board-container {
-      width: min(94.5vh, 57vw);
-      height: min(94.5vh, 57vw);
+      width: min(94vh, 58vw);
+      height: min(94vh, 58vw);
       aspect-ratio: 1 / 1;
       align-self: center;
       flex-shrink: 0;
@@ -649,7 +649,7 @@
       height: 0.9em;
     }
 
-    /* Pill versione v1.0 */
+    /* Pill versione v1.0.2 */
     .version-pill {
       display: inline-flex;
       align-items: center;
@@ -2060,7 +2060,7 @@
         </svg>
 
         <div class="center-header">
-          <h1 class="game-title" id="main-game-title">AETHER-POLY <span class="version-pill">v1.0</span></h1>
+          <h1 class="game-title" id="main-game-title">AETHER-POLY <span class="version-pill">v1.0.2</span></h1>
           <p class="game-subtitle">Officina degli Enigmi</p>
           <!-- Targhette discrete in Ottone e Rame per Regolamento e Istruzioni -->
           <div class="plaque-bar">
@@ -2363,7 +2363,7 @@
           <h3 class="codex-section-title" id="sec-guide-audio">
             <span>Controlli Audio &amp; Ambience</span>
           </h3>
-          <p>Usa <strong>"Audio: ON / OFF"</strong> per gli effetti sonori sintetizzati (vapore, telegrafo, monete, passi, martello) e <strong>"Ambience: ON / OFF"</strong> per il sottofondo continuo con pendolo meccanico e soffio di vapore lontano.</p>
+          <p>Usa <strong>"Audio: ON / OFF"</strong> per gli effetti sonori sintetizzati (vapore, telegrafo, cassetto archivio, monete, passi, martello) e <strong>"Ambience: ON / OFF"</strong> per il sottofondo continuo con pendolo meccanico e soffio di vapore lontano.</p>
         </div>
       </div>
 
@@ -2393,7 +2393,7 @@
     </div>
   </div>
 
-  <!-- Modale Notifica Acquisto IA (auto-chiusura rapida 3s o clic) -->
+  <!-- Modale Notifica Acquisto IA (chiusura su clic o dopo 5 secondi) -->
   <div class="modal-backdrop" id="ai-purchase-modal">
     <div class="modal-card">
       <div class="modal-banner" id="ai-modal-prop-header">Acquisto dell'Automa</div>
@@ -2406,7 +2406,7 @@
           <div><strong>Tesoro Residuo:</strong> <span id="ai-modal-prop-after">0 £</span></div>
         </div>
         <div class="modal-actions">
-          <button class="btn-steampunk" id="ai-modal-ok-btn">Continua (3s)</button>
+          <button class="btn-steampunk" id="ai-modal-ok-btn">Continua (5s)</button>
         </div>
       </div>
     </div>
@@ -3145,7 +3145,7 @@
       } catch (e) {}
     }
 
-    // 1. Movimento Pedina: rumore realistico di passo
+    // 1. Movimento Pedina: rumore realistico di passo (tacco + suola)
     let stepFootToggle = false;
     function playStepSound() {
       if (!isAudioEnabled) return;
@@ -3287,7 +3287,7 @@
       } catch (e) {}
     }
 
-    // 4. Telegrafo Morse
+    // 4. Telegrafo Morse (Dispaccio Telegrafico)
     function playMorseSound() {
       if (!isAudioEnabled) return;
       try {
@@ -3320,6 +3320,141 @@
           osc.stop(now + beep.start + beep.dur + 0.01);
         });
       } catch (e) {}
+    }
+
+    // 4b. Cassetto dell'Archivio Brevetti in legno massello che scorre in apertura
+    function playArchiveDrawerSound() {
+      if (!isAudioEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // 1. Sgancio iniziale della maniglia/nottolino e distacco dal telaio (0.00s - 0.045s)
+        const unlatchOsc = ctx.createOscillator();
+        const unlatchGain = ctx.createGain();
+        unlatchOsc.type = "triangle";
+        unlatchOsc.frequency.setValueAtTime(140, now);
+        unlatchOsc.frequency.exponentialRampToValueAtTime(62, now + 0.042);
+
+        unlatchGain.gain.setValueAtTime(0.001, now);
+        unlatchGain.gain.linearRampToValueAtTime(0.28, now + 0.004);
+        unlatchGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.045);
+
+        unlatchOsc.connect(unlatchGain);
+        unlatchGain.connect(ctx.destination);
+        unlatchOsc.start(now);
+        unlatchOsc.stop(now + 0.05);
+
+        // 2. Scorrimento continuo legno su legno con risonanza cava della cassa (0.02s - 0.44s)
+        const slideStart = now + 0.02;
+        const slideDur = 0.42;
+        const bufLen = Math.floor(ctx.sampleRate * slideDur);
+        const slideBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = slideBuf.getChannelData(0);
+
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufLen; i++) {
+          const p = i / bufLen;
+          const white = Math.random() * 2 - 1;
+          b0 = 0.994 * b0 + white * 0.028;
+          b1 = 0.972 * b1 + white * 0.044;
+          b2 = 0.910 * b2 + white * 0.068;
+
+          // Irregolarità naturali della venatura del legno lungo le guide
+          const woodGrain = 0.80 + 0.12 * Math.sin(p * Math.PI * 11) + 0.08 * Math.cos(p * Math.PI * 23);
+          // Curva di trazione naturale: accelerazione rapida, scorrimento pieno e rallentamento finale
+          const pullCurve = Math.pow(Math.sin(p * Math.PI), 0.72);
+          data[i] = (b0 + b1 + b2 + white * 0.12) * woodGrain * pullCurve;
+        }
+
+        const slideSrc = ctx.createBufferSource();
+        slideSrc.buffer = slideBuf;
+
+        // Canale A: attrito delle guide in legno
+        const railFilter = ctx.createBiquadFilter();
+        railFilter.type = "bandpass";
+        railFilter.Q.setValueAtTime(2.6, slideStart);
+        railFilter.frequency.setValueAtTime(410, slideStart);
+        railFilter.frequency.exponentialRampToValueAtTime(570, slideStart + slideDur * 0.55);
+        railFilter.frequency.exponentialRampToValueAtTime(360, slideStart + slideDur);
+
+        const railGain = ctx.createGain();
+        railGain.gain.setValueAtTime(0.001, slideStart);
+        railGain.gain.linearRampToValueAtTime(0.44, slideStart + 0.06);
+        railGain.gain.setValueAtTime(0.40, slideStart + slideDur * 0.65);
+        railGain.gain.exponentialRampToValueAtTime(0.001, slideStart + slideDur);
+
+        // Canale B: risonanza cava interna del mobile in legno
+        const cavityFilter1 = ctx.createBiquadFilter();
+        cavityFilter1.type = "bandpass";
+        cavityFilter1.Q.setValueAtTime(4.8, slideStart);
+        cavityFilter1.frequency.setValueAtTime(168, slideStart);
+
+        const cavityFilter2 = ctx.createBiquadFilter();
+        cavityFilter2.type = "bandpass";
+        cavityFilter2.Q.setValueAtTime(4.2, slideStart);
+        cavityFilter2.frequency.setValueAtTime(315, slideStart);
+
+        const cavityGain = ctx.createGain();
+        cavityGain.gain.setValueAtTime(0.001, slideStart);
+        cavityGain.gain.linearRampToValueAtTime(0.52, slideStart + 0.07);
+        cavityGain.gain.exponentialRampToValueAtTime(0.001, slideStart + slideDur);
+
+        slideSrc.connect(railFilter);
+        railFilter.connect(railGain);
+        railGain.connect(ctx.destination);
+
+        slideSrc.connect(cavityFilter1);
+        slideSrc.connect(cavityFilter2);
+        cavityFilter1.connect(cavityGain);
+        cavityFilter2.connect(cavityGain);
+        cavityGain.connect(ctx.destination);
+
+        slideSrc.start(slideStart);
+        slideSrc.stop(slideStart + slideDur + 0.02);
+
+        // 3. Arresto a fine corsa contro i fermi posteriori del cassetto (0.41s - 0.51s)
+        const stopTime = now + 0.41;
+        const stopOsc = ctx.createOscillator();
+        const stopGain = ctx.createGain();
+        stopOsc.type = "sine";
+        stopOsc.frequency.setValueAtTime(98, stopTime);
+        stopOsc.frequency.exponentialRampToValueAtTime(40, stopTime + 0.095);
+
+        stopGain.gain.setValueAtTime(0.001, stopTime);
+        stopGain.gain.linearRampToValueAtTime(0.42, stopTime + 0.006);
+        stopGain.gain.exponentialRampToValueAtTime(0.0008, stopTime + 0.105);
+
+        stopOsc.connect(stopGain);
+        stopGain.connect(ctx.destination);
+        stopOsc.start(stopTime);
+        stopOsc.stop(stopTime + 0.115);
+
+        // Breve rimbalzo legnoso del fermo interno
+        const knockOsc = ctx.createOscillator();
+        const knockGain = ctx.createGain();
+        knockOsc.type = "triangle";
+        knockOsc.frequency.setValueAtTime(245, stopTime);
+        knockOsc.frequency.exponentialRampToValueAtTime(115, stopTime + 0.045);
+
+        knockGain.gain.setValueAtTime(0.001, stopTime);
+        knockGain.gain.linearRampToValueAtTime(0.24, stopTime + 0.004);
+        knockGain.gain.exponentialRampToValueAtTime(0.0008, stopTime + 0.05);
+
+        knockOsc.connect(knockGain);
+        knockGain.connect(ctx.destination);
+        knockOsc.start(stopTime);
+        knockOsc.stop(stopTime + 0.055);
+      } catch (e) {}
+    }
+
+    function playDeckCueSound(deckType) {
+      if (deckType === "chest") {
+        playArchiveDrawerSound();
+      } else {
+        playMorseSound();
+      }
     }
 
     // 5. Serratura Prigione
@@ -3653,7 +3788,7 @@
     function openDeckArchiveModal(deckType) {
       hideTileMagnifier();
       triggerDeckDrawAnimation(deckType);
-      playMorseSound();
+      playDeckCueSound(deckType);
 
       const isChance = deckType === "chance";
       const sourceCards = isChance ? CHANCE_CARDS : CHEST_CARDS;
@@ -4440,7 +4575,7 @@
     }
 
     async function handleDrawnCard(player, tile, card) {
-      playMorseSound();
+      playDeckCueSound(tile.type);
       triggerDeckDrawAnimation(tile.type);
 
       const cardTitle = tile.type === "chance" ? "Dispaccio Telegrafico" : "Archivio Brevetti";
@@ -4481,49 +4616,81 @@
         updateUI();
         if (await handlePlayerEliminationIfBankrupt(player)) return;
         finishTurnStep();
-      } else if (card.action === "birthday") {
+        return;
+      }
+
+      if (card.action === "birthday") {
         const activeOpponents = state.players.filter(p => p.id !== player.id && !p.eliminated);
-        let collected = 0;
+        let collectedTotal = 0;
+
         for (const opp of activeOpponents) {
           opp.money -= card.amount;
-          collected += card.amount;
+          player.money += card.amount;
+          collectedTotal += card.amount;
         }
-        player.money += collected;
-        playCoinsSound();
-        addLog(`${player.name} riceve ${card.amount} £ da ciascun contendente attivo (+${collected} £ totali).`, "highlight");
+
+        if (collectedTotal > 0) {
+          playCoinsSound();
+          addLog(`${player.name} incassa ${collectedTotal} £ totali (${card.amount} £ da ciascuno dei ${activeOpponents.length} avversari)!`, "highlight");
+        }
         updateUI();
+
         for (const opp of activeOpponents) {
           if (await handlePlayerEliminationIfBankrupt(opp)) return;
         }
         finishTurnStep();
-      } else if (card.action === "jail_pass") {
+        return;
+      }
+
+      if (card.action === "jail_pass") {
         player.jailPasses += 1;
         playCoinsSound();
-        addLog(`${player.name} ottiene una carta "Esci gratis di Prigione" (Totale: ${player.jailPasses}).`, "highlight");
+        addLog(`${player.name} conserva la carta speciale "Esci Gratis di Prigione" (Totale carte: ${player.jailPasses}).`, "highlight");
         updateUI();
         finishTurnStep();
-      } else if (card.action === "repairs") {
-        const totals = getPlayerBuildingTotals(player);
-        const totalCost = (totals.boilers * card.boilerCost) + (totals.factories * card.factoryCost);
-        player.money -= totalCost;
-        addLog(`Manutenzione impianti per ${player.name}: ${totals.boilers} Caldaie (×${card.boilerCost} £) e ${totals.factories} Mega-Fabbriche (×${card.factoryCost} £) = -${totalCost} £.`, totalCost > 0 ? "alert" : "highlight");
+        return;
+      }
+
+      if (card.action === "repairs") {
+        const { boilers, factories } = getPlayerBuildingTotals(player);
+        const totalCost = boilers * card.boilerCost + factories * card.factoryCost;
+
+        if (totalCost === 0) {
+          addLog(`${player.name} non possiede alcuna Caldaia o Mega-Fabbrica: nessun costo di manutenzione addebitato.`, "highlight");
+        } else {
+          player.money -= totalCost;
+          addLog(`${player.name} paga ${totalCost} £ di manutenzione impianti (${boilers} Caldaie × ${card.boilerCost} £ + ${factories} Mega-Fabbriche × ${card.factoryCost} £).`, "alert");
+        }
+
         updateUI();
         if (await handlePlayerEliminationIfBankrupt(player)) return;
         finishTurnStep();
-      } else if (card.action === "move_rel") {
+        return;
+      }
+
+      if (card.action === "jail") {
+        await sleep(300);
+        sendToJail(player, `${player.name} viene arrestato su mandato telegrafico!`);
+        finishTurnStep();
+        return;
+      }
+
+      if (card.action === "move_rel") {
         await movePlayerSteps(player, card.steps);
         await resolveTile(player);
-      } else if (card.action === "move_to") {
+        return;
+      }
+
+      if (card.action === "move_to") {
         await movePlayerToTarget(player, card.target, card.collectGo !== false);
         await resolveTile(player);
-      } else if (card.action === "nearest_type") {
+        return;
+      }
+
+      if (card.action === "nearest_type") {
         const nearestIdx = findNearestTileOfType(player.position, card.targetType);
         await movePlayerToTarget(player, nearestIdx, card.collectGo !== false);
         await resolveTile(player);
-      } else if (card.action === "jail") {
-        await sleep(350);
-        sendToJail(player, `${player.name} viene arrestato su ordine imperiale!`);
-        finishTurnStep();
       }
     }
 
@@ -4533,21 +4700,87 @@
       state.owners[tile.id] = player.id;
       playCoinsSound();
       addLog(`${player.name} acquista "${tile.name}" per ${tile.price} £!`, "highlight");
-
       if (tile.type === "property" && hasMonopoly(player.id, tile.group)) {
-        addLog(`★ ${player.name} ha completato il monopolio "${tile.groupName}"! Ora può costruire Caldaie a Vapore e Mega-Fabbriche!`, "highlight");
+        addLog(`MONOPOLIO! ${player.name} controlla l'intero ${tile.groupName} (rendita base raddoppiata e costruzioni sbloccate)!`, "highlight");
       }
       updateUI();
     }
 
-    function promptHumanPurchase(player, tile) {
-      const header = document.getElementById("modal-prop-header");
-      header.textContent = tile.name;
-      header.style.background = tile.color || "var(--copper)";
+    // Finestra modale notifica acquisto IA: si chiude al clic dell'utente o dopo 5 secondi
+    function showAIPurchaseModal(aiPlayer, tile) {
+      return new Promise(resolve => {
+        const headerEl = document.getElementById("ai-modal-prop-header");
+        const iconEl = document.getElementById("ai-modal-prop-icon");
+        const descEl = document.getElementById("ai-modal-prop-desc");
 
-      document.getElementById("modal-prop-icon").innerHTML = getSteampunkIcon(tile.iconKey || "gear");
+        headerEl.textContent = `${aiPlayer.name} — Nuovo Acquisto`;
+        headerEl.style.background = tile.color || "var(--copper)";
+
+        iconEl.innerHTML = tile.iconKey
+          ? getSteampunkIcon(tile.iconKey)
+          : getSteampunkIcon(aiPlayer.tokenKey);
+
+        const groupLabel = tile.groupName
+          ? ` (${tile.groupName})`
+          : (tile.type === "station" ? " (Rete Aeronautica)" : " (Compagnia Imperiale)");
+
+        descEl.innerHTML = `<strong>${aiPlayer.name}</strong> ha acquistato la concessione di <strong>"${tile.name}"</strong>${groupLabel}.`;
+
+        document.getElementById("ai-modal-prop-price").textContent = `${tile.price} £`;
+        document.getElementById("ai-modal-prop-rent").textContent = tile.type === "utility"
+          ? `${getOwnedCountByType(aiPlayer.id, "utility") >= 2 ? "10×" : "4×"} Manometri`
+          : `${calculateRent(tile)} £`;
+        document.getElementById("ai-modal-prop-after").textContent = `${aiPlayer.money} £`;
+
+        let secondsLeft = 5;
+        let closed = false;
+        aiModalOkBtn.textContent = `Continua (${secondsLeft}s)`;
+
+        const closeModal = () => {
+          if (closed) return;
+          closed = true;
+          clearInterval(countdownTimer);
+          aiPurchaseModal.classList.remove("open");
+          aiModalOkBtn.onclick = null;
+          aiPurchaseModal.onclick = null;
+          resolve();
+        };
+
+        const countdownTimer = setInterval(() => {
+          secondsLeft -= 1;
+          if (secondsLeft <= 0) {
+            closeModal();
+          } else {
+            aiModalOkBtn.textContent = `Continua (${secondsLeft}s)`;
+          }
+        }, 1000);
+
+        aiModalOkBtn.onclick = (e) => {
+          e.stopPropagation();
+          closeModal();
+        };
+
+        aiPurchaseModal.onclick = () => {
+          closeModal();
+        };
+
+        aiPurchaseModal.classList.add("open");
+      });
+    }
+
+    function promptHumanPurchase(player, tile) {
+      const headerEl = document.getElementById("modal-prop-header");
+      const iconEl = document.getElementById("modal-prop-icon");
+      headerEl.textContent = tile.name;
+      headerEl.style.background = tile.color || "var(--copper)";
+      iconEl.innerHTML = tile.iconKey ? getSteampunkIcon(tile.iconKey) : getSteampunkIcon("gear");
+      document.getElementById("modal-prop-desc").textContent = tile.groupName
+        ? `Lotto appartenente al ${tile.groupName}. Desideri acquistarne la concessione?`
+        : "Concessione imperiale disponibile. Desideri acquistarla?";
       document.getElementById("modal-prop-price").textContent = `${tile.price} £`;
-      document.getElementById("modal-prop-rent").textContent = `${tile.rent} £`;
+      document.getElementById("modal-prop-rent").textContent = tile.type === "utility"
+        ? "4× Manometri (10× con 2 Società)"
+        : `${tile.rent} £`;
       document.getElementById("modal-prop-after").textContent = `${player.money - tile.price} £`;
 
       purchaseModal.classList.add("open");
@@ -4565,156 +4798,121 @@
       };
     }
 
-    // Notifica acquisto IA (chiusura su clic o dopo 3 secondi per ritmo fluido)
-    function showAIPurchaseModal(aiPlayer, tile) {
-      return new Promise(resolve => {
-        const header = document.getElementById("ai-modal-prop-header");
-        header.textContent = `${aiPlayer.name} acquista: ${tile.name}`;
-        header.style.background = tile.color || "var(--copper)";
-
-        document.getElementById("ai-modal-prop-icon").innerHTML = getSteampunkIcon(tile.iconKey || "gear");
-        document.getElementById("ai-modal-prop-desc").innerHTML = `<strong>${aiPlayer.name}</strong> (${aiPlayer.roleLabel}) <span class="inline-svg">${getSteampunkIcon(aiPlayer.tokenKey)}</span> ha acquisito questa concessione.`;
-        document.getElementById("ai-modal-prop-price").textContent = `${tile.price} £`;
-        document.getElementById("ai-modal-prop-rent").textContent = `${calculateRent(tile)} £`;
-        document.getElementById("ai-modal-prop-after").textContent = `${aiPlayer.money} £`;
-
-        let remaining = 3;
-        let resolved = false;
-        aiModalOkBtn.textContent = `Continua (${remaining}s)`;
-        aiPurchaseModal.classList.add("open");
-
-        const cleanupAndResolve = () => {
-          if (resolved) return;
-          resolved = true;
-          clearInterval(countdownInterval);
-          clearTimeout(autoCloseTimeout);
-          aiPurchaseModal.removeEventListener("click", onBackdropClick);
-          aiModalOkBtn.onclick = null;
-          aiPurchaseModal.classList.remove("open");
-          resolve();
-        };
-
-        const onBackdropClick = (e) => {
-          if (e.target === aiPurchaseModal) {
-            cleanupAndResolve();
-          }
-        };
-
-        const countdownInterval = setInterval(() => {
-          remaining -= 1;
-          if (remaining > 0) {
-            aiModalOkBtn.textContent = `Continua (${remaining}s)`;
-          }
-        }, 1000);
-
-        const autoCloseTimeout = setTimeout(cleanupAndResolve, 3000);
-
-        aiModalOkBtn.onclick = cleanupAndResolve;
-        aiPurchaseModal.addEventListener("click", onBackdropClick);
-      });
-    }
-
-    // Gestione Proprietà & Costruzioni (Umano)
+    // Finestra Gestione Proprietà & Costruzioni (Lord Inventore)
     function openManageModal() {
-      if (state.isAnimating || state.gameOver || state.currentPlayer !== 0) return;
+      const player = state.players[0];
+      if (state.currentPlayer !== 0 || state.isAnimating || state.gameOver || player.eliminated) return;
       renderManageModalContent();
       manageModal.classList.add("open");
     }
 
     function renderManageModalContent() {
-      const human = state.players[0];
-      document.getElementById("manage-balance").textContent = `${human.money} £`;
+      const player = state.players[0];
+      document.getElementById("manage-balance").textContent = `${player.money} £`;
       manageListEl.innerHTML = "";
 
-      const ownedProps = human.properties
-        .map(id => BOARD_TILES[id])
-        .filter(t => t.type === "property");
-
-      if (ownedProps.length === 0) {
-        manageListEl.innerHTML = `<p style="text-align:center; color: var(--parchment-muted); padding: 16px;">Non possiedi ancora lotti edificabili. Acquista tutte le proprietà di uno stesso gruppo colore per sbloccare le costruzioni!</p>`;
+      if (player.properties.length === 0) {
+        manageListEl.innerHTML = `<div style="text-align:center; padding: 18px; color: var(--parchment-muted);">Non possiedi ancora alcuna concessione. Acquista i lotti durante la tua esplorazione del tabellone!</div>`;
         return;
       }
 
-      const groupsMap = {};
-      ownedProps.forEach(tile => {
-        if (!groupsMap[tile.group]) {
-          groupsMap[tile.group] = {
-            group: tile.group,
-            groupName: tile.groupName,
-            color: tile.color,
+      const grouped = {};
+      player.properties.forEach(tileId => {
+        const tile = BOARD_TILES[tileId];
+        const key = tile.group || tile.type;
+        if (!grouped[key]) {
+          grouped[key] = {
+            key,
+            name: tile.groupName || (tile.type === "station" ? "Stazioni Dirigibili" : "Società Imperiali"),
+            color: tile.color || "var(--copper)",
+            isPropertyGroup: tile.type === "property",
             tiles: []
           };
         }
-        groupsMap[tile.group].tiles.push(tile);
+        grouped[key].tiles.push(tile);
       });
 
-      Object.values(groupsMap).forEach(grp => {
-        const totalInGroup = getGroupTiles(grp.group).length;
-        const unlocked = hasMonopoly(human.id, grp.group);
-
+      Object.values(grouped).forEach(grp => {
         const card = document.createElement("div");
         card.className = "manage-group-card";
-        card.style.borderLeft = `6px solid ${grp.color}`;
 
-        const header = document.createElement("div");
-        header.className = "manage-group-header";
-        header.innerHTML = `
-          <span><strong>${grp.groupName}</strong> (${grp.tiles.length}/${totalInGroup})</span>
-          <span class="monopoly-badge ${unlocked ? "unlocked" : "locked"}">
-            ${unlocked ? "MONOPOLIO ATTIVO" : "Incompleto"}
-          </span>
-        `;
-        card.appendChild(header);
+        const monopolyActive = grp.isPropertyGroup && hasMonopoly(player.id, grp.key);
+        const totalInGroup = grp.isPropertyGroup ? getGroupTiles(grp.key).length : grp.tiles.length;
 
+        let badgeHtml = "";
+        if (grp.isPropertyGroup) {
+          badgeHtml = monopolyActive
+            ? `<span class="monopoly-badge unlocked">MONOPOLIO ATTIVO</span>`
+            : `<span class="monopoly-badge locked">Serie Incompleta (${grp.tiles.length}/${totalInGroup})</span>`;
+        } else {
+          badgeHtml = `<span class="monopoly-badge unlocked">Concessione Speciale</span>`;
+        }
+
+        let rowsHtml = "";
         grp.tiles.sort((a, b) => a.id - b.id).forEach(tile => {
-          const level = getBuildingCount(tile.id);
           const currentRent = calculateRent(tile);
-          const nextRent = level < 5 ? tile.rent * RENT_MULTIPLIERS[level + 1] : currentRent;
+          const level = getBuildingCount(tile.id);
 
-          const row = document.createElement("div");
-          row.className = "manage-prop-row";
+          let actionHtml = "";
+          if (tile.type === "property") {
+            const nextLevel = level + 1;
+            const nextLabel = nextLevel === 5 ? "Mega-Fabbrica" : `Caldaia #${nextLevel}`;
+            const nextRent = nextLevel <= 5 ? tile.rent * RENT_MULTIPLIERS[nextLevel] : currentRent;
 
-          const meta = document.createElement("div");
-          meta.className = "manage-prop-meta";
-          const iconsHtml = getBuildingIconsHTML(level);
-          meta.innerHTML = `
-            <div><strong>${tile.name}</strong> <span class="inline-svg">${iconsHtml}</span></div>
-            <div class="manage-prop-sub">
-              Stato: ${getBuildingLabel(level)} &bull; Rendita: <strong style="color:#e6c677;">${currentRent} £</strong>
-              ${unlocked && level < 5 ? ` &rarr; Prossima: <strong style="color:#8ce099;">${nextRent} £</strong>` : ""}
-            </div>
-          `;
-
-          const btn = document.createElement("button");
-          btn.className = "btn-steampunk btn-build-small";
-
-          if (!unlocked) {
-            btn.textContent = "Richiede Monopolio";
-            btn.disabled = true;
-          } else if (level >= 5) {
-            btn.textContent = "Livello Massimo";
-            btn.disabled = true;
+            if (!monopolyActive) {
+              actionHtml = `<button class="btn-steampunk btn-build-small" disabled title="Acquista tutte le proprietà di questo gruppo colore per sbloccare le costruzioni">Serve Monopolio</button>`;
+            } else if (level >= 5) {
+              actionHtml = `<span style="color:#8ce099; font-size:0.78rem; font-weight:700;">Livello Massimo</span>`;
+            } else {
+              const canAfford = player.money >= tile.buildCost;
+              actionHtml = `<button class="btn-steampunk btn-build-small" data-build-tile="${tile.id}" ${canAfford ? "" : "disabled"}>
+                Costruisci ${nextLabel} (${tile.buildCost} £ → ${nextRent} £)
+              </button>`;
+            }
           } else {
-            const targetName = level === 4 ? "Mega-Fabbrica" : `Caldaia #${level + 1}`;
-            btn.innerHTML = `Costruisci ${targetName} (${tile.buildCost} £)`;
-            btn.disabled = human.money < tile.buildCost;
-            btn.onclick = () => {
-              if (buildStructure(human, tile)) {
-                renderManageModalContent();
-              }
-            };
+            actionHtml = `<span style="color:var(--parchment-muted); font-size:0.76rem;">Non edificabile</span>`;
           }
 
-          row.appendChild(meta);
-          row.appendChild(btn);
-          card.appendChild(row);
+          const structureStatus = tile.type === "property"
+            ? `${getBuildingIconsHTML(level)} ${getBuildingLabel(level)} • `
+            : "";
+
+          rowsHtml += `
+            <div class="manage-prop-row">
+              <div class="manage-prop-meta">
+                <div><strong>${tile.name}</strong></div>
+                <div class="manage-prop-sub">${structureStatus}Rendita attuale: <strong style="color:#e6c677;">${currentRent} £</strong></div>
+              </div>
+              <div>${actionHtml}</div>
+            </div>
+          `;
         });
 
+        card.innerHTML = `
+          <div class="manage-group-header">
+            <span style="display:flex; align-items:center; gap:7px;">
+              <span style="width:12px; height:12px; border-radius:2px; background:${grp.color}; display:inline-block; border:1px solid #c5a059;"></span>
+              <strong>${grp.name}</strong>
+            </span>
+            ${badgeHtml}
+          </div>
+          ${rowsHtml}
+        `;
         manageListEl.appendChild(card);
+      });
+
+      manageListEl.querySelectorAll("[data-build-tile]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const tileId = Number(btn.getAttribute("data-build-tile"));
+          const tile = BOARD_TILES[tileId];
+          if (buildStructure(player, tile)) {
+            renderManageModalContent();
+          }
+        });
       });
     }
 
-    // Gestione Bancarotta 4 Giocatori & Verifica Ultimo Sopravvissuto
+    // Bancarotta individuale di un singolo giocatore e verifica vittoria dell'ultimo magnate rimasto
     async function handlePlayerEliminationIfBankrupt(player) {
       if (player.eliminated || player.money >= 0) return false;
 
@@ -4723,6 +4921,7 @@
       player.skipTurn = false;
       player.jailPasses = 0;
 
+      // Restituisci tutte le sue proprietà libere al Demanio Imperiale
       const releasedCount = player.properties.length;
       player.properties.forEach(tileId => {
         delete state.owners[tileId];
@@ -4730,51 +4929,55 @@
       });
       player.properties = [];
 
-      playJailSound();
-      addLog(
-        `☠ BANCAROTTA! ${player.name} scende sotto 0 £ ed è eliminato dalla corsa industriale!${releasedCount > 0 ? ` Le sue ${releasedCount} concessioni tornano libere al Demanio.` : ""}`,
-        "alert"
-      );
-
+      addLog(`BANCAROTTA! ${player.name} è fallito ed è stato estromesso dall'Impero${releasedCount > 0 ? ` (${releasedCount} proprietà tornano libere)` : ""}!`, "alert");
       updateTokensOnBoard();
       updateUI();
 
       const survivors = state.players.filter(p => !p.eliminated);
       if (survivors.length <= 1) {
         const winner = survivors[0] || state.players[0];
-        triggerVictory(winner);
+        state.gameOver = true;
+        state.isAnimating = false;
+        rollBtn.disabled = true;
+        manageBtn.disabled = true;
+        manageModal.classList.remove("open");
+
+        playVictoryFanfareSound();
+
+        const bannerEl = document.getElementById("victory-banner");
+        const emblemEl = document.getElementById("victory-emblem");
+        const titleEl = document.getElementById("winner-title");
+        const descEl = document.getElementById("winner-desc");
+        const statsEl = document.getElementById("victory-stats");
+
+        bannerEl.textContent = !winner.isAI
+          ? "TRIONFO DELL'IMPERO DEL VAPORE!"
+          : `EGEMONIA DI ${winner.name.toUpperCase()}!`;
+        emblemEl.innerHTML = getSteampunkIcon(winner.tokenKey);
+        titleEl.textContent = `${winner.name} Trionfa!`;
+        descEl.textContent = !winner.isAI
+          ? "Tutti i magnati rivali sono caduti in rovina. L'Impero del Vapore è interamente sotto il tuo controllo!"
+          : `${winner.name} ha mandato in rovina tutti gli altri concorrenti dominando le concessioni imperiali.`;
+
+        const winnerMonopolies = new Set(
+          winner.properties
+            .map(id => BOARD_TILES[id])
+            .filter(t => t.type === "property" && hasMonopoly(winner.id, t.group))
+            .map(t => t.group)
+        ).size;
+
+        statsEl.innerHTML = `
+          <div><strong>Tesoro Finale:</strong> <span style="color:#e6c677;">${winner.money} £</span></div>
+          <div><strong>Concessioni Possedute:</strong> ${winner.properties.length}</div>
+          <div><strong>Monopoli Controllati:</strong> ${winnerMonopolies}</div>
+        `;
+
+        await sleep(350);
+        gameoverModal.classList.add("open");
         return true;
       }
 
       return false;
-    }
-
-    function triggerVictory(winner) {
-      state.gameOver = true;
-      state.isAnimating = false;
-      rollBtn.disabled = true;
-      manageBtn.disabled = true;
-      hideTileMagnifier();
-
-      playVictoryFanfareSound();
-
-      document.getElementById("victory-emblem").innerHTML = getSteampunkIcon("victory");
-      document.getElementById("winner-title").textContent = `${winner.name} Domina l'Impero!`;
-      document.getElementById("winner-desc").textContent =
-        winner.isAI
-          ? `${winner.name} (${winner.roleLabel}) ha mandato in bancarotta tutti gli altri contendenti monopolizzando l'Impero del Vapore!`
-          : `Straordinario, Lord Inventore! Hai mandato in bancarotta tutti i tuoi rivali industriali conquistando l'Impero del Vapore!`;
-
-      const statsEl = document.getElementById("victory-stats");
-      const totals = getPlayerBuildingTotals(winner);
-      statsEl.innerHTML = `
-        <div><strong>Vincitore:</strong> ${winner.name} (${winner.roleLabel})</div>
-        <div><strong>Tesoro Finale:</strong> <span style="color:#e6c677;">${winner.money} £</span></div>
-        <div><strong>Concessioni Possedute:</strong> ${winner.properties.length}</div>
-        <div><strong>Impianti Edificati:</strong> ${totals.boilers} Caldaie &bull; ${totals.factories} Mega-Fabbriche</div>
-      `;
-
-      gameoverModal.classList.add("open");
     }
 
     function finishTurnStep() {
@@ -4785,26 +4988,20 @@
 
     function nextTurn() {
       if (state.gameOver) return;
-
       const survivors = state.players.filter(p => !p.eliminated);
-      if (survivors.length <= 1) {
-        triggerVictory(survivors[0] || state.players[0]);
-        return;
-      }
+      if (survivors.length <= 1) return;
 
-      for (let step = 1; step <= 4; step++) {
-        const candidateIdx = (state.currentPlayer + step) % 4;
-        if (!state.players[candidateIdx].eliminated) {
-          state.currentPlayer = candidateIdx;
-          break;
-        }
+      let nextIdx = (state.currentPlayer + 1) % state.players.length;
+      let guard = 0;
+      while (state.players[nextIdx].eliminated && guard < state.players.length) {
+        nextIdx = (nextIdx + 1) % state.players.length;
+        guard++;
       }
-
+      state.currentPlayer = nextIdx;
       startTurn();
     }
 
     function resetGame() {
-      hideTileMagnifier();
       state.players = createInitialPlayers();
       state.currentPlayer = 0;
       state.owners = {};
@@ -4815,6 +5012,7 @@
       state.isAnimating = false;
       state.gameOver = false;
 
+      logEl.innerHTML = "";
       setManometerValue(1, 1);
       setManometerValue(2, 1);
       gameoverModal.classList.remove("open");
@@ -4825,41 +5023,44 @@
       deckArchiveModal.classList.remove("open");
       rulesModal.classList.remove("open");
       guideModal.classList.remove("open");
-      logEl.innerHTML = "";
 
-      addLog("Benvenuto ad Aether-Poly v1.0! 4 magnati si sfidano con 1500 £ per il dominio industriale.", "highlight");
-      updateTokensOnBoard();
+      renderBoard();
       updateUI();
+      addLog("Benvenuto ad Aether-Poly! 4 magnati competono con 1500 £ ciascuno.", "highlight");
+      addLog("Passa il cursore su qualsiasi casella per ingrandire il contratto e consulta i 2 mazzi cliccando sui dorsi.");
       startTurn();
     }
 
-    // Eventi UI
+    // Eventi UI Principali
     rollBtn.addEventListener("click", () => {
-      if (state.currentPlayer === 0 && !state.isAnimating) {
+      if (state.currentPlayer === 0 && !state.isAnimating && !state.gameOver) {
         executeDiceRoll();
       }
     });
 
+    document.getElementById("audio-toggle-btn").addEventListener("click", toggleAudioState);
+    document.getElementById("ambience-toggle-btn").addEventListener("click", toggleAmbienceState);
     manageBtn.addEventListener("click", openManageModal);
-    closeManageBtn.addEventListener("click", () => {
-      manageModal.classList.remove("open");
-      updateUI();
-    });
+    closeManageBtn.addEventListener("click", () => manageModal.classList.remove("open"));
+    restartBtn.addEventListener("click", resetGame);
 
-    // Apertura/chiusura modali Regolamento e Istruzioni Interfaccia
-    const openRulesBtn = document.getElementById("open-rules-btn");
-    const closeRulesBtn = document.getElementById("close-rules-btn");
-    const openGuideBtn = document.getElementById("open-guide-btn");
-    const closeGuideBtn = document.getElementById("close-guide-btn");
-
-    openRulesBtn.addEventListener("click", () => {
+    // Eventi Targhette Regolamento & Istruzioni
+    document.getElementById("open-rules-btn").addEventListener("click", () => {
       hideTileMagnifier();
-      playMorseSound();
       rulesModal.classList.add("open");
     });
 
-    closeRulesBtn.addEventListener("click", () => {
+    document.getElementById("open-guide-btn").addEventListener("click", () => {
+      hideTileMagnifier();
+      guideModal.classList.add("open");
+    });
+
+    document.getElementById("close-rules-btn").addEventListener("click", () => {
       rulesModal.classList.remove("open");
+    });
+
+    document.getElementById("close-guide-btn").addEventListener("click", () => {
+      guideModal.classList.remove("open");
     });
 
     rulesModal.addEventListener("click", (e) => {
@@ -4868,22 +5069,13 @@
       }
     });
 
-    openGuideBtn.addEventListener("click", () => {
-      hideTileMagnifier();
-      playMorseSound();
-      guideModal.classList.add("open");
-    });
-
-    closeGuideBtn.addEventListener("click", () => {
-      guideModal.classList.remove("open");
-    });
-
     guideModal.addEventListener("click", (e) => {
       if (e.target === guideModal) {
         guideModal.classList.remove("open");
       }
     });
 
+    // Eventi Click & Tastiera per i due mazzi fisici cliccabili
     const deckChanceSection = document.getElementById("deck-chance-section");
     const deckChestSection = document.getElementById("deck-chest-section");
 
@@ -4903,16 +5095,21 @@
       }
     });
 
-    archiveFlipAllBtn.addEventListener("click", () => {
-      archiveAllFlipped = !archiveAllFlipped;
-      archiveCardsGridEl.querySelectorAll(".archive-card-flipper").forEach(el => {
-        el.classList.toggle("is-flipped", archiveAllFlipped);
-      });
-      archiveFlipAllBtn.textContent = archiveAllFlipped ? "Mostra Tutti i Fronti" : "Gira Tutte le Carte";
-    });
-
     archiveCloseBtn.addEventListener("click", () => {
       deckArchiveModal.classList.remove("open");
+    });
+
+    archiveFlipAllBtn.addEventListener("click", () => {
+      archiveAllFlipped = !archiveAllFlipped;
+      const flippers = archiveCardsGridEl.querySelectorAll(".archive-card-flipper");
+      flippers.forEach(f => {
+        if (archiveAllFlipped) {
+          f.classList.add("is-flipped");
+        } else {
+          f.classList.remove("is-flipped");
+        }
+      });
+      archiveFlipAllBtn.textContent = archiveAllFlipped ? "Mostra Tutte sul Fronte" : "Gira Tutte le Carte";
     });
 
     deckArchiveModal.addEventListener("click", (e) => {
@@ -4935,69 +5132,62 @@
       }
     });
 
-    document.getElementById("audio-toggle-btn").addEventListener("click", toggleAudioState);
-    document.getElementById("ambience-toggle-btn").addEventListener("click", toggleAmbienceState);
-
-    restartBtn.addEventListener("click", resetGame);
-
     function initStaticSteampunkIcons() {
-      document.getElementById("main-game-title").innerHTML =
-        `<span class="inline-svg">${getSteampunkIcon("gear")}</span><span>AETHER-POLY</span><span class="version-pill">v1.0</span><span class="inline-svg">${getSteampunkIcon("gear")}</span>`;
+      document.getElementById("badge-player-0").innerHTML = getSteampunkIcon("lord");
+      document.getElementById("badge-player-1").innerHTML = getSteampunkIcon("babbage");
+      document.getElementById("badge-player-2").innerHTML = getSteampunkIcon("baroness");
+      document.getElementById("badge-player-3").innerHTML = getSteampunkIcon("brunel");
 
+      document.getElementById("main-game-title").innerHTML =
+        `<span class="inline-svg">${getSteampunkIcon("gear")}</span><span>AETHER-POLY</span><span class="version-pill">v1.0.2</span><span class="inline-svg">${getSteampunkIcon("gear")}</span>`;
+      document.getElementById("log-title-label").innerHTML =
+        `<span class="inline-svg" style="margin-right:4px;">${getSteampunkIcon("telegraph")}</span> REGISTRO TELEGRAFICO`;
+      document.getElementById("manage-modal-banner").innerHTML =
+        `<span class="inline-svg">${getSteampunkIcon("gear")}</span> Officina &amp; Gestione Concessioni`;
+      document.getElementById("manage-legend").innerHTML =
+        `<span class="inline-svg">${getSteampunkIcon("boiler")}</span> Caldaia (1-4) &bull; <span class="inline-svg">${getSteampunkIcon("factory")}</span> Mega-Fabbrica (5)`;
+
+      // Icone targhette Ottone e Rame
       document.getElementById("plaque-rules-icon").innerHTML = getSteampunkIcon("blueprint");
       document.getElementById("plaque-guide-icon").innerHTML = getSteampunkIcon("gear");
+
+      // Decorazioni e icone modali Regolamento e Istruzioni
+      ["rules-corner-tl", "rules-corner-tr", "rules-corner-bl", "rules-corner-br",
+       "guide-corner-tl", "guide-corner-tr", "guide-corner-bl", "guide-corner-br"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = getCodexCornerOrnamentSVG();
+      });
 
       document.getElementById("rules-title-icon").innerHTML = getSteampunkIcon("blueprint");
       document.getElementById("guide-title-icon").innerHTML = getSteampunkIcon("gear");
 
-      ["rules", "guide"].forEach(prefix => {
-        ["tl", "tr", "bl", "br"].forEach(corner => {
-          const el = document.getElementById(`${prefix}-corner-${corner}`);
-          if (el) el.innerHTML = getCodexCornerOrnamentSVG();
-        });
-      });
+      const prependSectionIcon = (id, iconKey) => {
+        const el = document.getElementById(id);
+        if (el) el.insertAdjacentHTML("afterbegin", getSteampunkIcon(iconKey));
+      };
 
-      document.getElementById("sec-rules-goal").insertAdjacentHTML("afterbegin", getSteampunkIcon("victory"));
-      document.getElementById("sec-rules-turns").insertAdjacentHTML("afterbegin", getSteampunkIcon("locomotive"));
-      document.getElementById("sec-rules-props").insertAdjacentHTML("afterbegin", getSteampunkIcon("airship"));
-      document.getElementById("sec-rules-build").insertAdjacentHTML("afterbegin", getSteampunkIcon("factory"));
-      document.getElementById("sec-rules-cards").insertAdjacentHTML("afterbegin", getSteampunkIcon("telegraph"));
-      document.getElementById("sec-rules-jail").insertAdjacentHTML("afterbegin", getSteampunkIcon("jail"));
+      prependSectionIcon("sec-rules-goal", "victory");
+      prependSectionIcon("sec-rules-turns", "locomotive");
+      prependSectionIcon("sec-rules-props", "airship");
+      prependSectionIcon("sec-rules-build", "factory");
+      prependSectionIcon("sec-rules-cards", "telegraph");
+      prependSectionIcon("sec-rules-jail", "jail");
 
-      document.getElementById("sec-guide-manometers").insertAdjacentHTML("afterbegin", getSteampunkIcon("valve"));
-      document.getElementById("sec-guide-magnifier").insertAdjacentHTML("afterbegin", getSteampunkIcon("blueprint"));
-      document.getElementById("sec-guide-decks").insertAdjacentHTML("afterbegin", getSteampunkIcon("telegraph"));
-      document.getElementById("sec-guide-manage").insertAdjacentHTML("afterbegin", getSteampunkIcon("boiler"));
-      document.getElementById("sec-guide-audio").insertAdjacentHTML("afterbegin", getSteampunkIcon("soundOn"));
+      prependSectionIcon("sec-guide-manometers", "gear");
+      prependSectionIcon("sec-guide-magnifier", "blueprint");
+      prependSectionIcon("sec-guide-decks", "telegraph");
+      prependSectionIcon("sec-guide-manage", "boiler");
+      prependSectionIcon("sec-guide-audio", "soundOn");
 
-      state.players.forEach((p, idx) => {
-        const badge = document.getElementById(`badge-player-${idx}`);
-        if (badge) {
-          badge.innerHTML = getSteampunkIcon(p.tokenKey);
-        }
-      });
-
-      rollBtn.innerHTML = `${getSteampunkIcon("gear")} <span>Aziona i Manometri</span>`;
-      manageBtn.innerHTML = `${getSteampunkIcon("factory")} <span>Gestisci Proprietà</span>`;
       updateAudioToggleButton();
       updateAmbienceToggleButton();
-      document.getElementById("log-title-label").innerHTML =
-        `<span class="inline-svg">${getSteampunkIcon("telegraph")}</span> <span>REGISTRO TELEGRAFICO</span>`;
-      document.getElementById("manage-modal-banner").innerHTML =
-        `<span class="inline-svg">${getSteampunkIcon("factory")}</span> <span>Officina &amp; Gestione Concessioni</span>`;
-      document.getElementById("manage-legend").innerHTML =
-        `<span class="inline-svg">${getSteampunkIcon("boiler")}</span> Caldaia (1-4) &bull; <span class="inline-svg">${getSteampunkIcon("factory")}</span> Mega-Fabbrica (5)`;
-      document.getElementById("restart-btn").innerHTML =
-        `<span class="inline-svg">${getSteampunkIcon("gear")}</span> <span>Nuova Partita</span>`;
     }
 
-    // Inizializzazione
-    initStaticSteampunkIcons();
-    renderBoard();
-    setManometerValue(1, 1);
-    setManometerValue(2, 1);
-    updateUI();
-    addLog("Benvenuto ad Aether-Poly v1.0! 4 magnati si sfidano con 1500 £ per il dominio industriale.", "highlight");
+    // Avvio iniziale
+    window.addEventListener("DOMContentLoaded", () => {
+      initStaticSteampunkIcons();
+      resetGame();
+    });
   </script>
 </body>
 </html>
